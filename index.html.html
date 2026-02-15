@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab Partner Utilization Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --ink: #0F172A;
+  --text: #334155;
+  --muted: #94A3B8;
+  --border: #E2E8F0;
+  --bg: #F8FAFC;
+  --card: #FFFFFF;
+  --accent: #1E3A5F;
+  --accent-mid: #2D5F8A;
+  --accent-light: #E8EFF7;
+  --red: #B91C1C;
+  --red-bg: #FEF2F2;
+  --amber: #B45309;
+  --amber-bg: #FFFBEB;
+  --green: #047857;
+  --green-bg: #ECFDF5;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* HEADER */
+.header {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 32px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.header h1 { font-size: 18px; font-weight: 800; color: var(--ink); letter-spacing: -0.02em; }
+.header p { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+/* TABS */
+.tab-bar { display: flex; gap: 2px; background: var(--bg); border-radius: 8px; padding: 3px; }
+.tab-btn {
+  padding: 7px 16px; font-size: 13px; font-weight: 500; border-radius: 6px;
+  border: none; cursor: pointer; transition: all 0.2s;
+  background: transparent; color: var(--muted); font-family: inherit;
+}
+.tab-btn.active { background: var(--accent); color: #fff; font-weight: 700; }
+.tab-btn:hover:not(.active) { color: var(--ink); }
+
+/* LAYOUT */
+.content { padding: 24px 32px; max-width: 1200px; margin: 0 auto; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* GRID */
+.grid { display: grid; gap: 14px; margin-bottom: 24px; }
+.grid-2 { grid-template-columns: 1fr 1fr; }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+.grid-5 { grid-template-columns: repeat(5, 1fr); }
+
+/* KPI */
+.kpi {
+  padding: 18px 22px;
+  background: var(--card);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.kpi.accent { background: var(--accent); border: none; }
+.kpi-label {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 5px;
+}
+.kpi.accent .kpi-label { color: rgba(255,255,255,0.55); }
+.kpi-value { font-size: 26px; font-weight: 700; color: var(--ink); line-height: 1.1; }
+.kpi.accent .kpi-value { color: #fff; }
+.kpi-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.kpi.accent .kpi-sub { color: rgba(255,255,255,0.45); }
+
+/* CARD */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px 24px;
+}
+
+/* SECTION TITLE */
+.section-title { font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+.section-sub { font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+
+/* TABLE */
+.mini-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mini-table thead th {
+  text-align: right; padding: 7px 10px; border-bottom: 2px solid var(--ink);
+  font-weight: 600; color: var(--ink); font-size: 10.5px;
+  text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap;
+}
+.mini-table thead th:first-child { text-align: left; }
+.mini-table tbody td {
+  text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--border);
+  color: var(--text); white-space: nowrap;
+}
+.mini-table tbody td:first-child { text-align: left; font-weight: 600; color: var(--ink); }
+.mini-table tbody tr:nth-child(even) { background: var(--bg); }
+
+/* BADGE */
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.badge-critical { background: var(--red-bg); color: var(--red); }
+.badge-warning { background: var(--amber-bg); color: var(--amber); }
+.badge-info { background: var(--accent-light); color: var(--accent); }
+.badge-good { background: var(--green-bg); color: var(--green); }
+
+/* PROGRESS BAR */
+.prog-track { width: 100%; height: 5px; background: var(--border); border-radius: 5px; }
+.prog-fill { height: 100%; border-radius: 5px; transition: width 0.5s ease; }
+
+/* RISK ROW */
+.risk-row {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 11px 16px; border-radius: 8px; margin-bottom: 8px; font-size: 13px;
+}
+.risk-critical { background: var(--red-bg); }
+.risk-warning { background: var(--amber-bg); }
+.risk-info { background: var(--bg); }
+
+/* CONC BAR */
+.conc-item { margin-bottom: 16px; }
+.conc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+.conc-name { font-size: 14px; font-weight: 600; color: var(--ink); }
+.conc-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.conc-bar { width: 100%; height: 8px; background: var(--border); border-radius: 8px; }
+.conc-fill { height: 100%; border-radius: 8px; transition: width 0.5s; }
+
+/* TIMELINE */
+.timeline-item { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; font-size: 13px; }
+.timeline-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 7px; }
+
+/* PARTNER BAR */
+.partner-row { margin-bottom: 12px; }
+.partner-header { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.partner-name { font-weight: 600; color: var(--ink); }
+.partner-vals { color: var(--text); }
+.partner-pct { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+/* CHANNEL SELECTOR */
+.ch-btn {
+  padding: 16px 18px; border-radius: 10px; cursor: pointer; transition: all 0.2s;
+  border: 1px solid var(--border); background: var(--card);
+}
+.ch-btn.active { background: var(--accent); border-color: var(--accent); }
+.ch-btn .ch-label { font-size: 15px; font-weight: 700; color: var(--ink); }
+.ch-btn.active .ch-label { color: #fff; }
+.ch-btn .ch-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.ch-btn.active .ch-sub { color: rgba(255,255,255,0.55); }
+
+/* NPS COVERAGE */
+.nps-cov { text-align: center; padding: 14px; background: var(--bg); border-radius: 8px; }
+.nps-cov-val { font-size: 22px; font-weight: 700; }
+.nps-cov-label { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+/* TOGGLE */
+.toggle-bar { display: flex; gap: 2px; background: var(--bg); border-radius: 6px; padding: 3px; }
+.toggle-btn {
+  padding: 5px 12px; font-size: 11px; font-weight: 600; border-radius: 4px;
+  border: none; cursor: pointer; background: transparent; color: var(--muted); font-family: inherit;
+}
+.toggle-btn.active { background: var(--accent); color: #fff; }
+
+.chart-wrap { position: relative; width: 100%; }
+
+/* FOOTER */
+.footer { text-align: center; padding: 20px 32px; font-size: 11px; color: var(--muted); }
+
+/* SCROLLABLE */
+.scroll-y { max-height: 300px; overflow-y: auto; }
+
+/* STACKED BAR */
+.stack-bar { display: flex; height: 32px; border-radius: 6px; overflow: hidden; margin-bottom: 14px; }
+.stack-seg { display: flex; align-items: center; padding-left: 10px; }
+.stack-seg span { font-size: 11px; font-weight: 600; }
+
+/* CASHFLOW */
+.cf-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.cf-label { font-weight: 500; color: var(--ink); }
+
+@media (max-width: 900px) {
+  .grid-2, .grid-4, .grid-5 { grid-template-columns: 1fr; }
+  .grid-3 { grid-template-columns: 1fr; }
+  .header { flex-direction: column; gap: 10px; align-items: flex-start; }
+  .content { padding: 16px; }
+}
+@media print {
+  .header { position: relative; }
+  .tab-panel { display: block !important; page-break-before: always; }
+  .tab-bar { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <h1>Lab Partner Utilization</h1>
+    <p>YTD Apr '25 – Jan '26 &nbsp;·&nbsp; Data as of 10 Feb 2026</p>
+  </div>
+  <div class="tab-bar" id="tabBar">
+    <button class="tab-btn active" data-tab="overview">Overview</button>
+    <button class="tab-btn" data-tab="hclt">HCL-T</button>
+    <button class="tab-btn" data-tab="channels">Channels</button>
+    <button class="tab-btn" data-tab="partners">Partners & NPS</button>
+    <button class="tab-btn" data-tab="risk">Risk</button>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- ═══════════════════ OVERVIEW ═══════════════════ -->
+<div class="tab-panel active" id="panel-overview">
+
+  <div class="grid grid-4" style="margin-bottom:24px">
+    <div class="kpi accent"><div class="kpi-label">Total Business Value</div><div class="kpi-value">₹16.95 Cr</div><div class="kpi-sub">YTD Apr '25 – Jan '26</div></div>
+    <div class="kpi"><div class="kpi-label">Total Cases</div><div class="kpi-value">2,26,853</div><div class="kpi-sub">Across all channels</div></div>
+    <div class="kpi"><div class="kpi-label">Active Partners</div><div class="kpi-value">92</div><div class="kpi-sub">Across 5 channels</div></div>
+    <div class="kpi"><div class="kpi-label">Avg Revenue / Case</div><div class="kpi-value">₹747</div><div class="kpi-sub">Blended average</div></div>
+  </div>
+
+  <div class="grid grid-2">
+    <!-- Revenue Concentration -->
+    <div class="card">
+      <div class="section-title">Revenue Concentration</div>
+      <div class="section-sub">HCL-T accounts for 84.6% of total business value</div>
+      <div class="stack-bar">
+        <div class="stack-seg" style="width:84.6%;background:var(--accent)"><span style="color:#fff">HCL-T — 84.6%</span></div>
+        <div class="stack-seg" style="flex:1;background:var(--border)"><span style="color:var(--text);padding-left:6px">15.4%</span></div>
+      </div>
+      <div class="grid grid-2" style="font-size:13px;gap:8px">
+        <div><span style="color:var(--muted)">HCL-T BV:</span> <strong>₹14.35 Cr</strong></div>
+        <div><span style="color:var(--muted)">Others BV:</span> <strong>₹2.60 Cr</strong></div>
+        <div><span style="color:var(--muted)">HCL-T Cases:</span> <strong>2,00,676</strong></div>
+        <div><span style="color:var(--muted)">Others Cases:</span> <strong>26,177</strong></div>
+      </div>
+    </div>
+
+    <!-- Channel Breakdown -->
+    <div class="card">
+      <div class="section-title">Channel Breakdown by BV</div>
+      <div class="section-sub">Excluding HCL-T</div>
+      <div class="chart-wrap" style="height:190px"><canvas id="chartChannelBV"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-top:20px">
+    <!-- Unit Economics -->
+    <div class="card">
+      <div class="section-title">Channel Unit Economics</div>
+      <div class="section-sub">Avg. revenue per case by channel</div>
+      <div class="chart-wrap" style="height:210px"><canvas id="chartUnitEcon"></canvas></div>
+    </div>
+
+    <!-- Top Partners -->
+    <div class="card">
+      <div class="section-title">Top Partners by Total BV</div>
+      <div class="section-sub">Combined HCL-T + other channels</div>
+      <div id="topPartnersList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ HCL-T ═══════════════════ -->
+<div class="tab-panel" id="panel-hclt">
+
+  <div class="grid grid-4" style="margin-bottom:24px">
+    <div class="kpi accent"><div class="kpi-label">YTD Cases</div><div class="kpi-value">2,00,676</div><div class="kpi-sub">200.7K total</div></div>
+    <div class="kpi"><div class="kpi-label">YTD Business Value</div><div class="kpi-value">₹1,434.7L</div><div class="kpi-sub">₹14.35 Cr</div></div>
+    <div class="kpi"><div class="kpi-label">Active Partners</div><div class="kpi-value">5</div><div class="kpi-sub">Medall removed Jan '26</div></div>
+    <div class="kpi"><div class="kpi-label">Avg ₹ / Case</div><div class="kpi-value">₹715</div><div class="kpi-sub">Thyrocare avg: ₹661</div></div>
+  </div>
+
+  <!-- Monthly Trend -->
+  <div class="card" style="margin-bottom:20px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div class="section-title">Monthly Case Volume</div>
+        <div class="section-sub">Apr '25 – Jan '26 (Jan partial — till 26th)</div>
+      </div>
+      <div class="toggle-bar">
+        <button class="toggle-btn active" onclick="toggleHCLT('total')">Total Trend</button>
+        <button class="toggle-btn" onclick="toggleHCLT('stacked')">By Partner</button>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:280px"><canvas id="chartHCLTMonthly"></canvas></div>
+  </div>
+
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <!-- Partner Breakdown -->
+    <div class="card">
+      <div class="section-title">Partner YTD Breakdown</div>
+      <div class="section-sub">Thyrocare = 84% of volume</div>
+      <div id="hcltPartnerBars"></div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="card">
+      <div class="section-title">Timeline & Notes</div>
+      <div class="section-sub">Key seasonal and operational events</div>
+      <div id="hcltTimeline"></div>
+    </div>
+  </div>
+
+  <!-- Invoice Table -->
+  <div class="card">
+    <div class="section-title">Monthly Invoice Tracking</div>
+    <div class="section-sub">Thyrocare Aug–Oct with Finance, Jan pending</div>
+    <div style="overflow-x:auto">
+      <table class="mini-table" id="invoiceTable"></table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ CHANNELS ═══════════════════ -->
+<div class="tab-panel" id="panel-channels">
+
+  <div class="grid grid-4" style="margin-bottom:24px" id="channelSelector"></div>
+
+  <div class="grid grid-4" id="channelKPIs" style="margin-bottom:24px"></div>
+
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card">
+      <div class="section-title" id="chPartnerTitle">Top Partners</div>
+      <div class="section-sub">Sorted by business value</div>
+      <div style="overflow-x:auto"><table class="mini-table" id="chPartnerTable"></table></div>
+    </div>
+    <div class="card">
+      <div class="section-title">BV/Case Distribution</div>
+      <div class="section-sub">Revenue per case by partner</div>
+      <div class="chart-wrap" style="height:270px"><canvas id="chartBVCase"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Cross-Channel Comparison</div>
+    <div class="section-sub">All four non-HCL-T channels</div>
+    <div style="overflow-x:auto"><table class="mini-table" id="crossChannelTable"></table></div>
+  </div>
+</div>
+
+<!-- ═══════════════════ PARTNERS & NPS ═══════════════════ -->
+<div class="tab-panel" id="panel-partners">
+
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card">
+      <div class="section-title">NPS Scores — Reliable Data</div>
+      <div class="section-sub">Only partners with 30+ responses shown</div>
+      <div class="chart-wrap" style="height:260px"><canvas id="chartNPS"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Complete NPS Leaderboard</div>
+      <div class="section-sub">All available NPS data across channels</div>
+      <div class="scroll-y"><table class="mini-table" id="npsTable"></table></div>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card">
+      <div class="section-title">Multi-Channel Partners</div>
+      <div class="section-sub">Partners operating across multiple service lines</div>
+      <div style="overflow-x:auto"><table class="mini-table" id="multiChTable"></table></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Top 12 Partners (Overall)</div>
+      <div class="section-sub">Excluding HCL-T · Ranked by business value</div>
+      <div class="scroll-y"><table class="mini-table" id="overallTable"></table></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">NPS Coverage Gap</div>
+    <div class="section-sub" style="margin-bottom:14px">Partners with NPS data vs total partners per channel</div>
+    <div class="grid grid-5" id="npsCoverage"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════ RISK ═══════════════════ -->
+<div class="tab-panel" id="panel-risk">
+
+  <div class="grid grid-2" style="margin-bottom:20px">
+    <div class="card">
+      <div class="section-title">Concentration Index by Channel</div>
+      <div class="section-sub">Herfindahl-Hirschman Index · >2,500 = highly concentrated</div>
+      <div id="concBars"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Single-Partner Dependency</div>
+      <div class="section-sub">% of channel cases handled by largest partner</div>
+      <div class="chart-wrap" style="height:280px"><canvas id="chartDependency"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <div class="section-title" style="margin-bottom:14px">Risk Register</div>
+    <div id="riskRegister"></div>
+  </div>
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="section-title">Business Impact Matrix</div>
+      <div class="section-sub">What % of total BV is at risk from each dependency</div>
+      <div style="overflow-x:auto"><table class="mini-table" id="impactTable"></table></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Cash Flow Flags</div>
+      <div class="section-sub">Invoice tracking gaps</div>
+      <div id="cashFlags"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /content -->
+
+<div class="footer">Source: utilisation_Deck-10Feb_26.xlsx &nbsp;·&nbsp; Jan '26 data partial (till 26th) &nbsp;·&nbsp; Thyrocare YTD BV includes finance-held invoices</div>
+
+<script>
+// ═══════════════ DATA ═══════════════
+
+const DATA = {
+  months: ["Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","Jan*"],
+  hclt: {
+    total: [20433,19550,19160,22246,25123,31466,11678,16551,21681,12789],
+    thyrocare: [19173,17976,16179,16726,20319,25406,10105,14392,17782,10482],
+    redcliffe: [70,468,1819,3614,2640,2622,663,1080,1610,1196],
+    agilus: [759,729,512,1218,913,1215,508,479,786,465],
+    aarthi: [387,340,340,374,558,834,177,328,630,291],
+    apollo: [0,0,233,265,625,1255,192,212,761,355],
+    medall: [44,37,77,49,68,134,33,59,112,0],
+    thyroInv: [133.3,124.0,111.1,115.6,null,null,null,103.1,134.3,null],
+    redInv: [7.0,3.3,11.6,22.3,15.0,14.8,3.8,5.8,8.9,6.4],
+    agilusInv: [9.8,9.3,6.2,12.6,11.5,16.3,5.3,5.6,10.2,5.3],
+    aarthiInv: [8.0,7.0,7.0,7.7,11.8,17.3,3.5,6.7,13.7,5.4],
+  },
+  hcltPartners: [
+    {name:"Thyrocare",cases:168540,bv:111432530,pct:84.0,bvPct:77.7},
+    {name:"Redcliffe",cases:15782,bv:9886115,pct:7.9,bvPct:6.9},
+    {name:"Agilus",cases:7584,bv:9225796,pct:3.8,bvPct:6.4},
+    {name:"Aarthi",cases:4259,bv:8823436,pct:2.1,bvPct:6.2},
+    {name:"Apollo Clinic",cases:3898,bv:2879636,pct:1.9,bvPct:2.0},
+    {name:"Medall ⛔",cases:613,bv:1221698,pct:0.3,bvPct:0.9},
+  ],
+  channels: {
+    onsite: {label:"Onsite",partners:23,cases:15612,bv:8845505,data:[
+      {name:"Core Diagnostics",cases:4547,bv:2261520,bvCase:497},
+      {name:"Pranali Healthcare",cases:2438,bv:2031625,bvCase:833},
+      {name:"Metropolis",cases:1348,bv:1213200,bvCase:900},
+      {name:"C3 Logistics",cases:2833,bv:921193,bvCase:325},
+      {name:"PRL",cases:488,bv:568490,bvCase:1165},
+      {name:"Sarvodaya Hospital",cases:1028,bv:433595,bvCase:422},
+      {name:"Lucid Diagnostics",cases:601,bv:304325,bvCase:506},
+      {name:"Swarnika",cases:686,bv:227790,bvCase:332},
+    ]},
+    hsc: {label:"HSC",partners:6,cases:3963,bv:4993558,data:[
+      {name:"Neuberg",cases:2144,bv:3098575,bvCase:1445},
+      {name:"Agilus Diagnostics",cases:694,bv:723123,bvCase:1042},
+      {name:"Metropolis",cases:535,bv:501295,bvCase:937},
+      {name:"Thyrocare",cases:258,bv:291955,bvCase:1132},
+      {name:"Orange Labs",cases:231,bv:288510,bvCase:1249},
+      {name:"Redcliffe",cases:101,bv:90100,bvCase:892},
+    ]},
+    dc: {label:"DC",partners:38,cases:3903,bv:7590556,data:[
+      {name:"Apollo Clinic",cases:820,bv:1779192,bvCase:2170},
+      {name:"Vijaya PH Diag.",cases:331,bv:757900,bvCase:2290},
+      {name:"Tenet Diagnostics",cases:299,bv:613585,bvCase:2052},
+      {name:"Betacura",cases:293,bv:571600,bvCase:1951},
+      {name:"Agilus Diagnostics",cases:246,bv:567500,bvCase:2307},
+      {name:"Lucid Diagnostics",cases:261,bv:526935,bvCase:2019},
+      {name:"Pathkind Lab",cases:107,bv:351300,bvCase:3283},
+      {name:"Aarthi Diagnostic",cases:153,bv:313880,bvCase:2052},
+    ]},
+    hospital: {label:"Hospital",partners:25,cases:2699,bv:4587231,data:[
+      {name:"Manipal Hospitals",cases:1049,bv:1399700,bvCase:1334},
+      {name:"Sakra Hospital",cases:764,bv:1020500,bvCase:1336},
+      {name:"Prasad Hospitals",cases:292,bv:567637,bvCase:1944},
+      {name:"Omega Hospitals",cases:163,bv:359050,bvCase:2203},
+      {name:"Sahyadri Hospitals",cases:128,bv:344300,bvCase:2690},
+      {name:"Fortis Healthcare",cases:41,bv:206500,bvCase:5037},
+      {name:"Sarvodaya Hospital",cases:76,bv:157750,bvCase:2076},
+      {name:"Rela Hospital",cases:48,bv:125400,bvCase:2613},
+    ]},
+  },
+  nps: [
+    {name:"Swarnika",ch:"Onsite",nps:85,resp:124,reliable:true},
+    {name:"Neuberg",ch:"HSC",nps:80,resp:368,reliable:true},
+    {name:"Agilus",ch:"HSC",nps:68,resp:79,reliable:true},
+    {name:"Lucid Diag.",ch:"DC",nps:63,resp:16,reliable:false},
+    {name:"Sarvodaya",ch:"Onsite",nps:59,resp:92,reliable:true},
+    {name:"Redcliffe",ch:"HSC",nps:50,resp:2,reliable:false},
+    {name:"C3 Logistics",ch:"Onsite",nps:47,resp:102,reliable:true},
+    {name:"Welleazy",ch:"DC",nps:42,resp:24,reliable:false},
+    {name:"Sahyadri",ch:"Hospital",nps:41,resp:17,reliable:false},
+    {name:"Apollo Clinic",ch:"DC",nps:40,resp:80,reliable:true},
+    {name:"Prasad Hosp.",ch:"Hospital",nps:40,resp:10,reliable:false},
+    {name:"Vijaya PH",ch:"DC",nps:38,resp:40,reliable:true},
+    {name:"Sarvodaya",ch:"Hospital",nps:38,resp:13,reliable:false},
+    {name:"Aarthi",ch:"DC",nps:25,resp:24,reliable:false},
+    {name:"Fortis",ch:"Hospital",nps:20,resp:5,reliable:false},
+    {name:"Tenet",ch:"DC",nps:0,resp:8,reliable:false},
+    {name:"Orange Labs",ch:"HSC",nps:-100,resp:1,reliable:false},
+    {name:"Omega Hosp.",ch:"Hospital",nps:-100,resp:1,reliable:false},
+  ],
+  concentration: [
+    {ch:"HCL-T",hhi:7134,top:"Thyrocare",pct:84.0,level:"critical"},
+    {ch:"HSC",hhi:3623,top:"Neuberg",pct:54.1,level:"high"},
+    {ch:"Hospital",hhi:2507,top:"Manipal",pct:38.9,level:"high"},
+    {ch:"Onsite",hhi:1490,top:"Core Diag.",pct:29.1,level:"moderate"},
+    {ch:"DC",hhi:916,top:"Apollo Clinic",pct:21.0,level:"low"},
+  ],
+  topCombined: [
+    {name:"Thyrocare",bv:724.3},{name:"Agilus",bv:105.2},{name:"Redcliffe",bv:99.8},
+    {name:"Aarthi",bv:91.4},{name:"Apollo Clinic",bv:46.6},{name:"Neuberg",bv:32.4},
+    {name:"Core Diag.",bv:22.8},{name:"Pranali HC",bv:20.3},{name:"Metropolis",bv:17.2},{name:"Manipal",bv:14.0},
+  ],
+  risks: [
+    {s:"critical",t:"Thyrocare handles 84% of HCL-T cases — single point of failure for ₹1,114L revenue"},
+    {s:"critical",t:"HCL-T client = 84.6% of total business value — extreme client concentration"},
+    {s:"critical",t:"Zero NPS tracking on HCL-T — no satisfaction data for largest account"},
+    {s:"warning",t:"Medall removed from HCL-T panel (Jan '26) — no replacement announced"},
+    {s:"warning",t:"C3 Logistics: NPS 47 with 2,833 cases — high-volume, mediocre satisfaction"},
+    {s:"warning",t:"Oct '25 festive dip: 63% case drop across HCL-T — seasonal planning needed"},
+    {s:"warning",t:"Thyrocare Aug–Oct invoices pending with Finance + Jan awaiting invoice"},
+    {s:"info",t:"DC channel has 14 partners with ≤10 cases — management overhead vs value"},
+    {s:"info",t:"Redcliffe scaled 70→3,614 cases in 3 months — fast onboarding model works"},
+  ],
+};
+
+// ═══════════════ UTILS ═══════════════
+
+const fmt = n => n == null ? "—" : new Intl.NumberFormat('en-IN').format(Math.round(n));
+const fmtL = n => `₹${(n/100000).toFixed(1)}L`;
+const fmtK = n => n >= 1000 ? `${(n/1000).toFixed(1)}K` : fmt(n);
+
+function makeTable(el, headers, rows) {
+  let h = '<thead><tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr></thead>';
+  let b = '<tbody>' + rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody>';
+  el.innerHTML = h + b;
+}
+
+const chartDefaults = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false }, tooltip: {
+    backgroundColor: '#fff', titleColor: '#0F172A', bodyColor: '#334155',
+    borderColor: '#E2E8F0', borderWidth: 1, padding: 10, cornerRadius: 8,
+    titleFont: { weight: '600', size: 12 }, bodyFont: { size: 12 },
+    boxPadding: 4, usePointStyle: true,
+  }},
+};
+
+let charts = {};
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+// ═══════════════ TAB SWITCHING ═══════════════
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ═══════════════ OVERVIEW ═══════════════
+
+// Channel BV bar chart
+charts.channelBV = new Chart(document.getElementById('chartChannelBV'), {
+  type: 'bar',
+  data: {
+    labels: ["Onsite","DC","HSC","Hospital"],
+    datasets: [{ data: [88.5,75.9,49.9,45.9], backgroundColor: '#1E3A5F', borderRadius: 4, barThickness: 28 }]
+  },
+  options: { ...chartDefaults, indexAxis: 'y',
+    scales: {
+      x: { grid: { display: false }, ticks: { callback: v => `₹${v}L`, font: { size: 11 }, color: '#94A3B8' }, border: { display: false } },
+      y: { grid: { display: false }, ticks: { font: { size: 12, weight: '500' }, color: '#0F172A' }, border: { display: false } },
+    }
+  }
+});
+
+// Unit economics
+charts.unitEcon = new Chart(document.getElementById('chartUnitEcon'), {
+  type: 'bar',
+  data: {
+    labels: ["DC","Hospital","HSC","HCL-T","Onsite"],
+    datasets: [{ data: [1945,1700,1260,715,567], backgroundColor: '#2D5F8A', borderRadius: 4, barThickness: 36 }]
+  },
+  options: { ...chartDefaults,
+    scales: {
+      y: { grid: { color: '#E2E8F0' }, ticks: { callback: v => `₹${v}`, font: { size: 11 }, color: '#94A3B8' }, border: { display: false } },
+      x: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#0F172A' }, border: { display: false } },
+    }
+  }
+});
+
+// Top partners list
+(function() {
+  let html = '';
+  DATA.topCombined.forEach((p, i) => {
+    html += `<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:11px;font-weight:600;color:var(--muted);width:20px">${i+1}</span>
+      <span style="flex:1;font-size:13px;font-weight:500;color:var(--ink)">${p.name}</span>
+      <span style="font-size:13px;font-weight:600;color:var(--accent)">₹${p.bv}L</span>
+    </div>`;
+  });
+  document.getElementById('topPartnersList').innerHTML = html;
+})();
+
+// ═══════════════ HCL-T ═══════════════
+
+let hcltChartMode = 'total';
+
+function renderHCLTChart() {
+  destroyChart('hcltMonthly');
+  const ctx = document.getElementById('chartHCLTMonthly');
+  if (hcltChartMode === 'total') {
+    charts.hcltMonthly = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: DATA.months,
+        datasets: [{
+          label: 'Total Cases', data: DATA.hclt.total,
+          borderColor: '#1E3A5F', backgroundColor: 'rgba(30,58,95,0.08)',
+          fill: true, tension: 0.3, pointRadius: 5, pointBackgroundColor: '#1E3A5F', borderWidth: 2.5,
+        }]
+      },
+      options: { ...chartDefaults,
+        scales: {
+          y: { grid: { color: '#E2E8F0' }, ticks: { callback: v => fmtK(v), font: { size: 11 }, color: '#94A3B8' }, border: { display: false } },
+          x: { grid: { display: false }, ticks: { font: { size: 12 }, color: '#0F172A' }, border: { display: false } },
+        }
+      }
+    });
+  } else {
+    const colors = ['#0F172A','#2D5F8A','#5B8DB8','#94B8D8','#C4D8EC','#3B82F6'];
+    const keys = ['thyrocare','redcliffe','agilus','aarthi','apollo','medall'];
+    const names = ['Thyrocare','Redcliffe','Agilus','Aarthi','Apollo','Medall'];
+    charts.hcltMonthly = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: DATA.months,
+        datasets: keys.map((k, i) => ({
+          label: names[i], data: DATA.hclt[k], backgroundColor: colors[i], borderRadius: i === keys.length-1 ? 3 : 0,
+        }))
+      },
+      options: { ...chartDefaults, plugins: { ...chartDefaults.plugins, legend: { display: true, position: 'top', labels: { boxWidth: 10, padding: 12, font: { size: 11 }, color: '#334155' } } },
+        scales: {
+          y: { stacked: true, grid: { color: '#E2E8F0' }, ticks: { callback: v => fmtK(v), font: { size: 11 }, color: '#94A3B8' }, border: { display: false } },
+          x: { stacked: true, grid: { display: false }, ticks: { font: { size: 12 }, color: '#0F172A' }, border: { display: false } },
+        }
+      }
+    });
+  }
+}
+
+window.toggleHCLT = function(mode) {
+  hcltChartMode = mode;
+  document.querySelectorAll('#panel-hclt .toggle-btn').forEach(b => b.classList.toggle('active', b.textContent.includes(mode === 'total' ? 'Total' : 'Partner')));
+  renderHCLTChart();
+};
+renderHCLTChart();
+
+// Partner bars
+(function() {
+  let html = '';
+  DATA.hcltPartners.forEach((p, i) => {
+    html += `<div class="partner-row">
+      <div class="partner-header"><span class="partner-name">${p.name}</span><span class="partner-vals">${fmtK(p.cases)} cases · ${fmtL(p.bv)}</span></div>
+      <div class="prog-track"><div class="prog-fill" style="width:${p.pct}%;background:${i===0?'var(--accent)':'var(--accent-mid)'}"></div></div>
+      <div class="partner-pct">${p.pct}% of cases · ${p.bvPct}% of BV</div>
+    </div>`;
+  });
+  document.getElementById('hcltPartnerBars').innerHTML = html;
+})();
+
+// Timeline
+(function() {
+  const items = [
+    {l:"Apr–May",t:"Redcliffe onboarding (70→468 cases)",c:"var(--green)"},
+    {l:"Jun",t:"Apollo Clinic added to panel",c:"var(--green)"},
+    {l:"Jul",t:"Redcliffe peaks at 3,614 cases",c:"var(--accent)"},
+    {l:"Sep",t:"All-time high: 31,466 total cases",c:"var(--accent)"},
+    {l:"Oct",t:"Festive dip: −63% (11,678 cases)",c:"var(--amber)"},
+    {l:"Nov–Dec",t:"Recovery to 16.5K → 21.7K",c:"var(--green)"},
+    {l:"Jan '26",t:"Medall removed from panel",c:"var(--red)"},
+    {l:"Jan '26",t:"Data partial (till 26th Jan)",c:"var(--muted)"},
+  ];
+  document.getElementById('hcltTimeline').innerHTML = items.map(e =>
+    `<div class="timeline-item"><span class="timeline-dot" style="background:${e.c}"></span><span><strong style="color:var(--ink)">${e.l}:</strong> ${e.t}</span></div>`
+  ).join('');
+})();
+
+// Invoice table
+(function() {
+  const invLabels = ["Thyrocare","Redcliffe","Agilus","Aarthi"];
+  const headers = ["Month",...invLabels.map(l=>`${l} (₹L)`),"Total Cases"];
+  const rows = DATA.months.map((m, i) => [
+    m,
+    DATA.hclt.thyroInv[i] != null ? DATA.hclt.thyroInv[i].toFixed(1) : '<span class="badge badge-warning">Pending</span>',
+    DATA.hclt.redInv[i].toFixed(1),
+    DATA.hclt.agilusInv[i].toFixed(1),
+    DATA.hclt.aarthiInv[i].toFixed(1),
+    fmt(DATA.hclt.total[i]),
+  ]);
+  makeTable(document.getElementById('invoiceTable'), headers, rows);
+})();
+
+// ═══════════════ CHANNELS ═══════════════
+
+let currentChannel = 'onsite';
+
+function renderChannel(key) {
+  currentChannel = key;
+  const ch = DATA.channels[key];
+
+  // Selector
+  const chKeys = ['onsite','hsc','dc','hospital'];
+  const chLabels = {onsite:"Onsite · 15.6K · ₹88.5L", hsc:"HSC · 3.96K · ₹49.9L", dc:"DC · 3.9K · ₹75.9L", hospital:"Hospital · 2.7K · ₹45.9L"};
+  document.getElementById('channelSelector').innerHTML = chKeys.map(k => {
+    const c = DATA.channels[k];
+    return `<div class="ch-btn ${k===key?'active':''}" onclick="renderChannel('${k}')">
+      <div class="ch-label">${c.label}</div>
+      <div class="ch-sub">${fmtK(c.cases)} cases · ${fmtL(c.bv)}</div>
+    </div>`;
+  }).join('');
+
+  // KPIs
+  document.getElementById('channelKPIs').innerHTML = [
+    {l:"Partners",v:ch.partners},{l:"Total Cases",v:fmt(ch.cases)},{l:"Total BV",v:fmtL(ch.bv)},{l:"Avg ₹/Case",v:`₹${fmt(Math.round(ch.bv/ch.cases))}`}
+  ].map(k => `<div class="kpi"><div class="kpi-label">${k.l}</div><div class="kpi-value">${k.v}</div></div>`).join('');
+
+  // Table
+  document.getElementById('chPartnerTitle').textContent = `Top Partners — ${ch.label}`;
+  makeTable(document.getElementById('chPartnerTable'),
+    ["Partner","Cases","BV","₹/Case"],
+    ch.data.map(p => [p.name, fmt(p.cases), fmtL(p.bv), `₹${fmt(p.bvCase)}`])
+  );
+
+  // BV/Case chart
+  destroyChart('bvCase');
+  charts.bvCase = new Chart(document.getElementById('chartBVCase'), {
+    type: 'bar',
+    data: {
+      labels: ch.data.map(p => p.name),
+      datasets: [{ data: ch.data.map(p => p.bvCase), backgroundColor: '#2D5F8A', borderRadius: 3, barThickness: 18 }]
+    },
+    options: { ...chartDefaults, indexAxis: 'y',
+      scales: {
+        x: { grid: { display: false }, ticks: { callback: v => `₹${v}`, font: { size: 11 }, color: '#94A3B8' }, border: { display: false } },
+        y: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#0F172A' }, border: { display: false } },
+      }
+    }
+  });
+}
+renderChannel('onsite');
+
+// Cross-channel table
+(function() {
+  const conc = {Onsite:{top:"Core Diag.",pct:"29.1%"},HSC:{top:"Neuberg",pct:"54.1%"},DC:{top:"Apollo Clinic",pct:"21.0%"},Hospital:{top:"Manipal",pct:"38.9%"}};
+  const rows = Object.entries(DATA.channels).map(([k,c]) => [
+    c.label, c.partners, fmt(c.cases), fmtL(c.bv), `₹${fmt(Math.round(c.bv/c.cases))}`, conc[c.label].top, conc[c.label].pct
+  ]);
+  makeTable(document.getElementById('crossChannelTable'),
+    ["Channel","Partners","Cases","Business Value","₹/Case","Top Partner","Top %"], rows);
+})();
+
+// ═══════════════ PARTNERS & NPS ═══════════════
+
+// NPS bar chart (reliable only)
+(function() {
+  const reliable = DATA.nps.filter(n => n.reliable).sort((a,b) => b.nps - a.nps);
+  charts.nps = new Chart(document.getElementById('chartNPS'), {
+    type: 'bar',
+    data: {
+      labels: reliable.map(n => n.name),
+      datasets: [{
+        data: reliable.map(n => n.nps),
+        backgroundColor: reliable.map(n => n.nps >= 70 ? '#047857' : n.nps >= 50 ? '#1E3A5F' : n.nps >= 30 ? '#B45309' : '#B91C1C'),
+        borderRadius: 3, barThickness: 30,
+      }]
+    },
+    options: { ...chartDefaults,
+      scales: {
+        y: { grid: { color: '#E2E8F0' }, ticks: { font: { size: 11 }, color: '#94A3B8' }, border: { display: false }, max: 100 },
+        x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#0F172A', maxRotation: 25 }, border: { display: false } },
+      }
+    }
+  });
+})();
+
+// NPS table
+(function() {
+  const sorted = [...DATA.nps].sort((a,b) => b.nps - a.nps);
+  makeTable(document.getElementById('npsTable'),
+    ["Partner","Channel","NPS","Resp.","Status"],
+    sorted.map(n => [n.name, n.ch, n.nps, n.resp, n.reliable ? '✓ Reliable' : n.resp < 5 ? '⚠ Insufficient' : '◐ Limited'])
+  );
+})();
+
+// Multi-channel table
+makeTable(document.getElementById('multiChTable'),
+  ["Partner","Channels","#","Total BV"],
+  [
+    ["Agilus Diagnostics","HSC, DC, HCL-T","3","₹105.2L"],
+    ["Metropolis Healthcare","Onsite, HSC, DC","3","₹17.2L"],
+    ["Thyrocare Diagnostics","HSC, HCL-T","2","₹724.3L"],
+    ["Redcliffe","HSC, HCL-T","2","₹99.8L"],
+    ["Aarthi Diagnostic","DC, HCL-T","2","₹91.4L"],
+    ["Apollo Clinic","DC, HCL-T","2","₹46.6L"],
+    ["Sarvodaya Hospital","Onsite, Hospital","2","₹5.9L"],
+    ["Neuberg","HSC, DC","2","₹32.4L"],
+    ["Lucid Diagnostics","Onsite, DC","2","₹8.3L"],
+    ["Anderson Diagnostics","Onsite, DC","2","₹2.9L"],
+  ]
+);
+
+// Overall table
+makeTable(document.getElementById('overallTable'),
+  ["#","Partner","Cases","BV","Channels"],
+  [
+    ["1","Neuberg","2,181","₹32.4L","HSC, DC"],
+    ["2","Core Diagnostics","4,553","₹22.8L","Onsite, DC"],
+    ["3","Pranali Healthcare","2,438","₹20.3L","Onsite"],
+    ["4","Apollo Clinic","820","₹17.8L","DC, HCL-T"],
+    ["5","Metropolis","1,887","₹17.2L","Onsite, HSC, DC"],
+    ["6","Manipal Hospitals","1,049","₹14.0L","Hospital"],
+    ["7","Agilus Diagnostics","940","₹12.9L","HSC, DC, HCL-T"],
+    ["8","Sakra Hospital","764","₹10.2L","Hospital"],
+    ["9","C3 Logistics","2,833","₹9.2L","Onsite"],
+    ["10","Lucid Diagnostics","862","₹8.3L","Onsite, DC"],
+    ["11","Vijaya PH Diag.","331","₹7.6L","DC"],
+    ["12","Tenet Diagnostics","299","₹6.1L","DC"],
+  ]
+);
+
+// NPS Coverage
+(function() {
+  const cov = [{ch:"Onsite",have:4,total:23},{ch:"HSC",have:6,total:6},{ch:"DC",have:8,total:38},{ch:"Hospital",have:6,total:25},{ch:"HCL-T",have:0,total:6}];
+  document.getElementById('npsCoverage').innerHTML = cov.map(c => {
+    const pct = Math.round(c.have/c.total*100);
+    const color = c.have===0 ? 'var(--red)' : c.have===c.total ? 'var(--green)' : 'var(--accent)';
+    return `<div class="nps-cov"><div class="nps-cov-val" style="color:${color}">${c.have}/${c.total}</div><div class="nps-cov-label">${c.ch}</div><div style="font-size:10px;color:var(--muted)">${pct}% coverage</div></div>`;
+  }).join('');
+})();
+
+// ═══════════════ RISK ═══════════════
+
+// Concentration bars
+(function() {
+  const levelBadge = {critical:'badge-critical',high:'badge-warning',moderate:'badge-info',low:'badge-good'};
+  const levelColor = {critical:'var(--red)',high:'var(--amber)',moderate:'var(--accent)',low:'var(--green)'};
+  document.getElementById('concBars').innerHTML = DATA.concentration.map(c => {
+    const pct = Math.min(c.hhi/10000*100, 100);
+    return `<div class="conc-item">
+      <div class="conc-top">
+        <span class="conc-name">${c.ch}</span>
+        <span style="display:flex;align-items:center;gap:8px">
+          <span class="badge ${levelBadge[c.level]}">${c.level}</span>
+          <span style="font-size:13px;font-weight:600;color:${levelColor[c.level]}">${c.hhi}</span>
+        </span>
+      </div>
+      <div class="conc-bar"><div class="conc-fill" style="width:${pct}%;background:${levelColor[c.level]}"></div></div>
+      <div class="conc-meta">Top partner: ${c.top} (${c.pct}% of cases)</div>
+    </div>`;
+  }).join('');
+})();
+
+// Dependency chart
+charts.dependency = new Chart(document.getElementById('chartDependency'), {
+  type: 'bar',
+  data: {
+    labels: DATA.concentration.map(c => c.ch),
+    datasets: [{
+      data: DATA.concentration.map(c => c.pct),
+      backgroundColor: DATA.concentration.map(c => c.pct > 70 ? '#B91C1C' : c.pct > 40 ? '#B45309' : c.pct > 25 ? '#1E3A5F' : '#047857'),
+      borderRadius: 3, barThickness: 24,
+    }]
+  },
+  options: { ...chartDefaults, indexAxis: 'y',
+    scales: {
+      x: { max: 100, grid: { color: '#E2E8F0' }, ticks: { callback: v => `${v}%`, font: { size: 11 }, color: '#94A3B8' }, border: { display: false } },
+      y: { grid: { display: false }, ticks: { font: { size: 12, weight: '500' }, color: '#0F172A' }, border: { display: false } },
+    }
+  }
+});
+
+// Risk register
+document.getElementById('riskRegister').innerHTML = DATA.risks.map(r =>
+  `<div class="risk-row risk-${r.s}"><span class="badge badge-${r.s}" style="flex-shrink:0;margin-top:1px">${r.s}</span><span style="line-height:1.5">${r.t}</span></div>`
+).join('');
+
+// Impact table
+makeTable(document.getElementById('impactTable'),
+  ["Risk Factor","BV at Stake","% of Total","Severity"],
+  [
+    ["Thyrocare exit","₹1,114L","65.7%",'<span class="badge badge-critical">Critical</span>'],
+    ["HCL-T client loss","₹1,435L","84.6%",'<span class="badge badge-critical">Critical</span>'],
+    ["Neuberg exit (HSC)","₹31.0L","1.8%",'<span class="badge badge-warning">Moderate</span>'],
+    ["Manipal exit (Hosp)","₹14.0L","0.8%",'<span class="badge badge-good">Low</span>'],
+    ["Core Diag. exit (Onsite)","₹22.6L","1.3%",'<span class="badge badge-good">Low</span>'],
+  ]
+);
+
+// Cash flags
+(function() {
+  const flags = [
+    {l:"Thyrocare Aug–Oct '25",s:"Invoice with Finance",t:"warning"},
+    {l:"Thyrocare Jan '26",s:"Waiting for Invoice",t:"warning"},
+    {l:"Medall Jan '26",s:"Partner Removed",t:"critical"},
+    {l:"All other partners",s:"Invoices available",t:"good"},
+  ];
+  document.getElementById('cashFlags').innerHTML = flags.map(f =>
+    `<div class="cf-row"><span class="cf-label">${f.l}</span><span class="badge badge-${f.t}">${f.s}</span></div>`
+  ).join('');
+})();
+</script>
+</body>
+</html>
